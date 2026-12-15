@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinonimous — Long-Tail Payout Lens</title>
+<meta name="description" content="Value any Solana creator payout — including long-tail tokens — in USD with CoinGecko + GeckoTerminal data, and check whether the pool can absorb it.">
+<style>
+:root{--bg:#0a0f0d;--card:#121a16;--line:#223128;--mut:#93a89b;--grn:#4ade80;--lime:#a3e635;--red:#f87171;--amb:#fbbf24}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14532d 0,var(--bg) 55%);color:#f2f7f3;min-height:100vh}
+main{max-width:920px;margin:auto;padding:44px 20px 64px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--lime),var(--grn));display:grid;place-items:center;font-size:30px;font-weight:900;color:#0a0f0d}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:18px 0 10px}
+h1 .grad{background:linear-gradient(90deg,var(--lime),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#b9c9be;line-height:1.65;max-width:680px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:24px}
+h2{margin:0 0 6px;font-size:20px}label{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+input,select{flex:1;min-width:200px;padding:13px;border-radius:12px;border:1px solid #2e4236;background:#0c130f;color:#fff;font-size:14px}
+input{font-family:ui-monospace,monospace}
+button{background:linear-gradient(90deg,var(--lime),var(--grn));border:0;padding:13px 22px;border-radius:12px;font-weight:800;cursor:pointer;color:#0a0f0d}
+button:disabled{opacity:.55;cursor:wait}button.ghost{background:#0c130f;color:#d9e6dc;border:1px solid #2e4236}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px}
+.stat{background:#0c130f;border-radius:14px;padding:16px}.stat b{font-size:23px;display:block;word-break:break-all}.stat span{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+a{color:#86efac;text-decoration:none}a:hover{text-decoration:underline}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pos{color:var(--grn);font-weight:700}.neg{color:var(--red);font-weight:700}.warn{color:var(--amb);font-weight:700}
+.note{color:#8fa396;font-size:13px;line-height:1.65}.err{color:var(--red)}
+.verdict{font-size:16px;line-height:1.6;background:#0c130f;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+footer{margin-top:28px;color:#6f8577;font-size:13px;line-height:1.7}
+@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}}
+</style></head><body><main>
+<div class="logo">V</div>
+<h1>Long-Tail <span class="grad">Payout Lens</span></h1>
+<p class="sub">Creators increasingly get paid in long-tail Solana tokens, not just SOL and USDC. This lens values <b>any</b> payout in USD with CoinGecko market data and GeckoTerminal onchain liquidity — and warns when a payout is too big for its pool to absorb. Read-only: no keys, no signing, no custody.</p>
+
+<div class="card">
+<h2>📈 Long-tail board — trending Solana pools</h2>
+<p class="note" id="mkt-note">Loading CoinGecko + GeckoTerminal…</p>
+<div class="stats">
+<div class="stat"><b id="solpx">—</b><span>SOL (CoinGecko)</span></div>
+<div class="stat"><b id="solchg">—</b><span>SOL 24h change</span></div>
+<div class="stat"><b id="usdcpx">—</b><span>USDC (CoinGecko)</span></div>
+</div>
+<table><thead><tr><th>Pool</th><th>Price</th><th>24h</th><th>Liquidity</th><th>Market cap</th><th>Tail score</th></tr></thead>
+<tbody id="pools"><tr><td colspan="6" class="note">Loading…</td></tr></tbody></table>
+<p class="note">Tail score rewards small market cap with real liquidity and volume — discoverable long-tail, not dead pools. Click a pool to value a payout in its base token below.</p>
+</div>
+
+<div class="card">
+<h2>🧮 “I got paid in a long-tail token — what's it worth?”</h2>
+<label for="mint">Token mint (or click a pool above)</label>
+<div class="row"><input id="mint" placeholder="Paste a Solana token mint…" autocomplete="off" spellcheck="false">
+<input id="amt" type="number" min="0" step="any" value="100000" style="flex:0 1 160px;min-width:130px" aria-label="Amount">
+<button id="value">Value payout</button></div>
+<div id="verdict"></div>
+</div>
+
+<div class="card">
+<h2>👛 Wallet lens — every holding, priced</h2>
+<label for="addr">Solana wallet address</label>
+<div class="row"><input id="addr" placeholder="Paste a Solana address…" autocomplete="off" spellcheck="false">
+<button id="go">Check wallet</button><button id="demo" class="ghost">Try demo wallet</button></div>
+<div class="stats">
+<div class="stat"><b id="total">—</b><span>Total value (USD)</span></div>
+<div class="stat"><b id="lt">—</b><span>Long-tail value</span></div>
+<div class="stat"><b id="ltshare">—</b><span>Long-tail share</span></div>
+<div class="stat"><b id="unpriced">—</b><span>Unpriced tokens</span></div>
+</div>
+<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Tier</th><th>Value</th></tr></thead>
+<tbody id="holdings"><tr><td colspan="5" class="note">Paste a wallet to price every SPL holding.</td></tr></tbody></table>
+<p class="note" id="msg">Built for the CoinGecko × Superteam Long Tail hackathon (Analytics, Data &amp; Media track) as the new CoinGecko-powered feature of the Vinonimous Creator Payout Tracker.</p>
+</div>
+<footer>Data: CoinGecko API (majors) + GeckoTerminal, CoinGecko's onchain API (long-tail prices, reserves, market caps) + Solana mainnet JSON-RPC. Prices are live at fetch time; unpriced tokens are reported as unpriced, never guessed.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const usd=(n,d=2)=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const px=n=>n==null?'—':(n>=1?usd(n,2):n>=0.01?usd(n,4):'$'+Number(n).toPrecision(3));
+const pct=n=>n==null?'—':`<span class="${n>=0?'pos':'neg'}">${n>=0?'+':''}${Number(n).toFixed(1)}%</span>`;
+const DEMO='GRHfmht4ieMfZhNkcss4V3AChEqW6jKPFvPCNnwZCviz';
+async function market(){
+  try{
+    const j=await (await fetch('/api/market')).json();
+    if(j.error)throw new Error(j.error);
+    $('solpx').textContent=usd(j.sol.usd);$('solchg').innerHTML=pct(j.sol.change24h);$('usdcpx').textContent=usd(j.usdc.usd,4);
+    $('mkt-note').textContent='Live at '+new Date(j.fetchedAt).toLocaleTimeString()+' · '+j.sources.join(' · ');
+    $('pools').innerHTML=j.pools.map(p=>`<tr>
+      <td><a href="#" data-mint="${p.baseMint||''}" data-name="${(p.name||'').replace(/"/g,'')}">${p.name||'—'}</a><br><span class="pill">${p.createdAt?new Date(p.createdAt).toLocaleDateString():''}</span></td>
+      <td>${px(p.priceUsd)}</td><td>${pct(p.change24h)}</td><td>${usd(p.reserveUsd,0)}</td>
+      <td>${usd(p.mcapUsd,0)}</td><td><b>${p.tailScore??'—'}</b>/100</td></tr>`).join('');
+    document.querySelectorAll('[data-mint]').forEach(a=>a.onclick=e=>{e.preventDefault();
+      if(a.dataset.mint){$('mint').value=a.dataset.mint;valuePayout();window.scrollTo({top:$('mint').offsetTop-120,behavior:'smooth'})}});
+  }catch(e){$('mkt-note').className='note err';$('mkt-note').textContent='Market load failed: '+e.message}
+}
+async function valuePayout(){
+  const mint=$('mint').value.trim(),amt=$('amt').value,box=$('verdict');
+  if(!mint){box.innerHTML='<div class="verdict">Paste a token mint first — or click a pool above.</div>';return}
+  $('value').disabled=true;box.innerHTML='<div class="verdict">Pricing with CoinGecko / GeckoTerminal…</div>';
+  try{
+    const j=await (await fetch(`/api/value?mint=${encodeURIComponent(mint)}&amount=${encodeURIComponent(amt)}`)).json();
+    if(j.error)throw new Error(j.error);
+    box.innerHTML=j.priced
+      ?`<div class="verdict"><b>${Number(j.amount).toLocaleString()} ${j.symbol}</b> (${j.name}) ≈ <b>${usd(j.valueUsd)}</b>
+        at ${px(j.priceUsd)} · tier <span class="pill">${j.tier}</span> · market cap ${usd(j.mcapUsd,0)}
+        · pool reserve ${usd(j.reserveUsd,0)}${j.poolSharePct!=null?` · payout = <b>${j.poolSharePct.toFixed(2)}%</b> of reserve`:''}
+        <br>${j.verdict}</div>`
+      :`<div class="verdict"><span class="warn">Unpriced.</span> ${j.verdict}</div>`;
+  }catch(e){box.innerHTML=`<div class="verdict err">Could not price that mint: ${e.message}</div>`}
+  $('value').disabled=false;
+}
+async function check(address){
+  const msg=$('msg');msg.className='note';
+  if(!address){msg.textContent='Paste a wallet address first.';return}
+  $('go').disabled=true;msg.textContent='Pricing every holding with CoinGecko / GeckoTerminal…';
+  try{
+    const j=await (await fetch('/api/wallet?address='+encodeURIComponent(address))).json();
+    if(j.error)throw new Error(j.error);
+    $('total').textContent=usd(j.totalUsd);$('lt').textContent=usd(j.longTailUsd);
+    $('ltshare').textContent=j.longTailSharePct.toFixed(1)+'%';$('unpriced').textContent=j.unpricedCount;
+    const rows=[`<tr><td><b>SOL</b> Solana</td><td>${j.sol.toFixed(4)}</td><td>${usd(j.solPriceUsd)}</td><td><span class="pill">major</span></td><td><b>${usd(j.solUsd)}</b></td></tr>`]
+      .concat(j.holdings.map(h=>`<tr><td><b>${h.symbol}</b> ${h.name}</td><td>${Number(h.amount).toLocaleString('en-US',{maximumFractionDigits:4})}</td>
+        <td>${px(h.priceUsd)}</td><td><span class="pill">${h.tier}</span></td><td>${h.valueUsd==null?'<span class="warn">unpriced</span>':'<b>'+usd(h.valueUsd)+'</b>'}</td></tr>`));
+    $('holdings').innerHTML=rows.join('')||'<tr><td colspan="5" class="note">No holdings.</td></tr>';
+    msg.innerHTML=`Live at ${new Date(j.fetchedAt).toLocaleTimeString()} · slot ${j.slot.toLocaleString()} · <a target="_blank" rel="noopener" href="${j.explorer}">view on Solscan</a> · read-only.`;
+    history.replaceState(null,'','?wallet='+encodeURIComponent(address));
+  }catch(e){msg.className='note err';msg.textContent='Could not load that address: '+e.message}
+  $('go').disabled=false;
+}
+$('value').onclick=valuePayout;
+$('go').onclick=()=>check($('addr').value.trim());
+$('addr').addEventListener('keydown',e=>{if(e.key==='Enter')check($('addr').value.trim())});
+$('demo').onclick=()=>{$('addr').value=DEMO;check(DEMO)};
+market();
+const q=new URLSearchParams(location.search).get('wallet');
+if(q){$('addr').value=q;check(q)}
+</script></body></html>
