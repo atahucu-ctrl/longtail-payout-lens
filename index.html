@@ -1,128 +1,319 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vinonimous — Long-Tail Payout Lens</title>
-<meta name="description" content="Value any Solana creator payout — including long-tail tokens — in USD with CoinGecko + GeckoTerminal data, and check whether the pool can absorb it.">
+<meta name="description" content="Creators get paid in long-tail Solana tokens. This lens shows what a payout is worth in USD, what it would actually realize if sold into its pool, and how risky it is to hold — CoinGecko + GeckoTerminal data.">
+<link rel="icon" href="/favicon.svg">
 <style>
-:root{--bg:#0a0f0d;--card:#121a16;--line:#223128;--mut:#93a89b;--grn:#4ade80;--lime:#a3e635;--red:#f87171;--amb:#fbbf24}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14532d 0,var(--bg) 55%);color:#f2f7f3;min-height:100vh}
-main{max-width:920px;margin:auto;padding:44px 20px 64px}
+:root{--bg:#0a0f0d;--card:#121a16;--line:#223128;--mut:#93a89b;--grn:#4ade80;--lime:#a3e635;--red:#f87171;--amb:#fbbf24;--ink:#f2f7f3}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 540px at 85% -10%,#14532d 0,var(--bg) 55%);color:var(--ink);min-height:100vh}
+main{max-width:980px;margin:auto;padding:40px 20px 64px}
 .logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--lime),var(--grn));display:grid;place-items:center;font-size:30px;font-weight:900;color:#0a0f0d}
-h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:18px 0 10px}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.04;margin:18px 0 10px;letter-spacing:-.02em}
 h1 .grad{background:linear-gradient(90deg,var(--lime),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:#b9c9be;line-height:1.65;max-width:680px}
+.sub{color:#b9c9be;line-height:1.65;max-width:720px;font-size:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:24px}
-h2{margin:0 0 6px;font-size:20px}label{font-size:13px;color:var(--mut)}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
-input,select{flex:1;min-width:200px;padding:13px;border-radius:12px;border:1px solid #2e4236;background:#0c130f;color:#fff;font-size:14px}
-input{font-family:ui-monospace,monospace}
-button{background:linear-gradient(90deg,var(--lime),var(--grn));border:0;padding:13px 22px;border-radius:12px;font-weight:800;cursor:pointer;color:#0a0f0d}
-button:disabled{opacity:.55;cursor:wait}button.ghost{background:#0c130f;color:#d9e6dc;border:1px solid #2e4236}
+h2{margin:0 0 6px;font-size:20px}h3{margin:18px 0 6px;font-size:15px}
+label{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center}
+input,select{flex:1;min-width:180px;padding:13px;border-radius:12px;border:1px solid #2e4236;background:#0c130f;color:#fff;font-size:14px}
+input{font-family:ui-monospace,monospace}select{flex:0 1 200px;font-family:inherit}
+button{background:linear-gradient(90deg,var(--lime),var(--grn));border:0;padding:13px 20px;border-radius:12px;font-weight:800;cursor:pointer;color:#0a0f0d;font-size:14px}
+button:disabled{opacity:.55;cursor:wait}button.ghost{background:#0c130f;color:#d9e6dc;border:1px solid #2e4236;font-weight:600}
+button.small{padding:8px 12px;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px}
-.stat{background:#0c130f;border-radius:14px;padding:16px}.stat b{font-size:23px;display:block;word-break:break-all}.stat span{color:var(--mut);font-size:13px}
+.stat{background:#0c130f;border-radius:14px;padding:16px}.stat b{font-size:22px;display:block;word-break:break-all}.stat span{color:var(--mut);font-size:13px}
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
 th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
-th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;user-select:none;white-space:nowrap}
+tr.clickable{cursor:pointer}tr.clickable:hover td{background:#16211a}
 a{color:#86efac;text-decoration:none}a:hover{text-decoration:underline}
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pill.bad{color:var(--red);border-color:#5b2b2b}.pill.warnp{color:var(--amb);border-color:#5b4a1e}.pill.good{color:var(--grn);border-color:#245c36}
 .pos{color:var(--grn);font-weight:700}.neg{color:var(--red);font-weight:700}.warn{color:var(--amb);font-weight:700}
 .note{color:#8fa396;font-size:13px;line-height:1.65}.err{color:var(--red)}
-.verdict{font-size:16px;line-height:1.6;background:#0c130f;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.verdict{font-size:15px;line-height:1.65;background:#0c130f;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.grade{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:16px;font-size:34px;font-weight:900;background:#0c130f;border:2px solid var(--line);vertical-align:middle;margin-right:14px}
+.grade.A{color:var(--grn);border-color:var(--grn)}.grade.B{color:var(--lime);border-color:var(--lime)}
+.grade.C{color:var(--amb);border-color:var(--amb)}.grade.D,.grade.F{color:var(--red);border-color:var(--red)}
+.insight{border-left:3px solid var(--lime);padding:6px 0 6px 14px;margin:14px 0;line-height:1.65;color:#d9e6dc}
+.bar{height:8px;border-radius:99px;background:#0c130f;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--lime),var(--grn))}
+.bar.risk i{background:linear-gradient(90deg,var(--amb),var(--red))}
+.scoregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+.scoregrid .s{background:#0c130f;border-radius:12px;padding:12px}.scoregrid b{font-size:18px}
+.banner{display:none;background:#3a2f10;border:1px solid #5b4a1e;color:#fde68a;border-radius:12px;padding:12px 16px;margin-top:18px;font-size:14px;line-height:1.5}
+svg.chart{width:100%;height:auto;display:block;margin-top:10px}
 footer{margin-top:28px;color:#6f8577;font-size:13px;line-height:1.7}
-@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}}
+.kbd{font-family:ui-monospace,monospace;font-size:12px;background:#0c130f;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+@media(max-width:700px){th.hide,td.hide{display:none}.grade{width:52px;height:52px;font-size:28px}}
 </style></head><body><main>
 <div class="logo">V</div>
 <h1>Long-Tail <span class="grad">Payout Lens</span></h1>
-<p class="sub">Creators increasingly get paid in long-tail Solana tokens, not just SOL and USDC. This lens values <b>any</b> payout in USD with CoinGecko market data and GeckoTerminal onchain liquidity — and warns when a payout is too big for its pool to absorb. Read-only: no keys, no signing, no custody.</p>
+<p class="sub">Creators increasingly get paid in long-tail Solana tokens, not just SOL and USDC — and “100,000 tokens” tells them nothing. This lens answers the three questions that matter: <b>what is it worth, what would it actually realize if sold into its pool, and how risky is it to hold?</b> Read-only: no keys, no signing, no custody.</p>
+<div class="banner" id="stale-banner"></div>
 
 <div class="card">
-<h2>📈 Long-tail board — trending Solana pools</h2>
+<h2>🗞️ Today's long-tail story</h2>
 <p class="note" id="mkt-note">Loading CoinGecko + GeckoTerminal…</p>
+<div id="insights"></div>
 <div class="stats">
 <div class="stat"><b id="solpx">—</b><span>SOL (CoinGecko)</span></div>
 <div class="stat"><b id="solchg">—</b><span>SOL 24h change</span></div>
-<div class="stat"><b id="usdcpx">—</b><span>USDC (CoinGecko)</span></div>
+<div class="stat"><b id="soldom">—</b><span>SOL market dominance</span></div>
+<div class="stat"><b id="globalmcap">—</b><span>Global crypto market cap</span></div>
+<div class="stat"><b id="medreserve">—</b><span>Median trending-pool reserve</span></div>
+<div class="stat"><b id="thinshare">—</b><span>Trending pools under $50k reserve</span></div>
 </div>
-<table><thead><tr><th>Pool</th><th>Price</th><th>24h</th><th>Liquidity</th><th>Market cap</th><th>Tail score</th></tr></thead>
-<tbody id="pools"><tr><td colspan="6" class="note">Loading…</td></tr></tbody></table>
-<p class="note">Tail score rewards small market cap with real liquidity and volume — discoverable long-tail, not dead pools. Click a pool to value a payout in its base token below.</p>
+<div id="solchart"></div>
+<p class="note" id="trending-coins"></p>
 </div>
 
 <div class="card">
-<h2>🧮 “I got paid in a long-tail token — what's it worth?”</h2>
+<h2>📈 Long-tail board — trending Solana pools</h2>
+<p class="note">Tail score rewards small market cap with real liquidity and volume — discoverable long-tail, not dead pools. Risk score is the opposite lens: thin reserve, market cap far above reserve, volatility, young pool, sell pressure. Click a pool for its 24h chart and score breakdown; click a column to sort.</p>
+<div class="row">
+<input id="board-search" placeholder="Filter pools by name…" autocomplete="off" style="flex:1 1 200px">
+<select id="board-minreserve" aria-label="Minimum reserve">
+<option value="0">Any reserve</option><option value="25000">Reserve ≥ $25k</option>
+<option value="100000">Reserve ≥ $100k</option><option value="500000">Reserve ≥ $500k</option>
+</select>
+<button class="ghost small" id="board-csv">Download CSV</button>
+</div>
+<div id="scatter"></div>
+<table><thead><tr>
+<th data-sort="name">Pool</th><th data-sort="priceUsd">Price</th><th data-sort="change24h">24h</th>
+<th data-sort="reserveUsd" class="hide">Reserve</th><th data-sort="mcapUsd" class="hide">Market cap</th>
+<th data-sort="turnover" class="hide">Turnover</th><th data-sort="tailScore">Tail</th><th data-sort="risk">Risk</th>
+</tr></thead><tbody id="pools"><tr><td colspan="8" class="note">Loading…</td></tr></tbody></table>
+<div id="pool-detail"></div>
+</div>
+
+<div class="card" id="payout-card">
+<h2>🧮 “I got paid in a long-tail token — what's it actually worth?”</h2>
 <label for="mint">Token mint (or click a pool above)</label>
 <div class="row"><input id="mint" placeholder="Paste a Solana token mint…" autocomplete="off" spellcheck="false">
 <input id="amt" type="number" min="0" step="any" value="100000" style="flex:0 1 160px;min-width:130px" aria-label="Amount">
-<button id="value">Value payout</button></div>
+<button id="value">Grade this payout</button></div>
 <div id="verdict"></div>
 </div>
 
 <div class="card">
-<h2>👛 Wallet lens — every holding, priced</h2>
+<h2>👛 Wallet X-ray — spot value vs realizable value</h2>
 <label for="addr">Solana wallet address</label>
 <div class="row"><input id="addr" placeholder="Paste a Solana address…" autocomplete="off" spellcheck="false">
-<button id="go">Check wallet</button><button id="demo" class="ghost">Try demo wallet</button></div>
+<button id="go">X-ray wallet</button><button id="demo" class="ghost">Try demo wallet</button></div>
 <div class="stats">
-<div class="stat"><b id="total">—</b><span>Total value (USD)</span></div>
-<div class="stat"><b id="lt">—</b><span>Long-tail value</span></div>
+<div class="stat"><b id="total">—</b><span>Spot value (USD)</span></div>
+<div class="stat"><b id="realizable">—</b><span>Estimated realizable</span></div>
+<div class="stat"><b id="exitcost">—</b><span>Full-exit cost</span></div>
 <div class="stat"><b id="ltshare">—</b><span>Long-tail share</span></div>
 <div class="stat"><b id="unpriced">—</b><span>Unpriced tokens</span></div>
+<div class="stat"><b id="conc">—</b><span id="conc-label">Concentration (HHI)</span></div>
 </div>
-<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Tier</th><th>Value</th></tr></thead>
-<tbody id="holdings"><tr><td colspan="5" class="note">Paste a wallet to price every SPL holding.</td></tr></tbody></table>
+<div id="wallet-extra"></div>
+<table><thead><tr><th>Token</th><th>Amount</th><th class="hide">Price</th><th>Tier</th><th>Spot value</th><th>Realizable</th></tr></thead>
+<tbody id="holdings"><tr><td colspan="6" class="note">Paste a wallet to price every SPL + Token-2022 holding.</td></tr></tbody></table>
 <p class="note" id="msg">Built for the CoinGecko × Superteam Long Tail hackathon (Analytics, Data &amp; Media track) as the new CoinGecko-powered feature of the Vinonimous Creator Payout Tracker.</p>
 </div>
-<footer>Data: CoinGecko API (majors) + GeckoTerminal, CoinGecko's onchain API (long-tail prices, reserves, market caps) + Solana mainnet JSON-RPC. Prices are live at fetch time; unpriced tokens are reported as unpriced, never guessed.</footer>
+
+<div class="card">
+<h2>🔬 Methodology — so the insight can be checked</h2>
+<p class="note"><b>Realizable value</b> uses a constant-product model on the token's deepest GeckoTerminal pool: reserve is split ~50/50 between base and quote, so selling spot value <span class="kbd">x</span> realizes <span class="kbd">(reserve/2 · x) / (reserve/2 + x)</span>. It is an estimate, not a quote — routing across pools and selling in tranches over time can beat it; concentrated-liquidity pools can differ. <b>Tail score</b> = 40% small market cap + 30% liquidity depth + 30% trading activity (log-scaled). <b>Risk score</b> adds points for thin reserve, market cap far above reserve, short-window volatility, young pools, and sell pressure. Unpriced tokens are reported as unpriced, never guessed. If CoinGecko/GeckoTerminal rate-limits us, the page serves the last good data and says so in a banner — it never fabricates numbers.</p>
+<p class="note">API: <span class="kbd">GET /api/market</span> <span class="kbd">GET /api/pool?address=…</span> <span class="kbd">GET /api/value?mint=…&amp;amount=…</span> <span class="kbd">GET /api/wallet?address=…</span> <span class="kbd">GET /api/report?mint=…&amp;amount=…</span> (shareable text)</p>
+</div>
+<footer>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> (majors, global, charts, trending) and <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, CoinGecko's onchain API (pools, reserves, OHLCV, GT score), plus Solana mainnet JSON-RPC. Prices are live at fetch time. Not financial advice.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const usd=(n,d=2)=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=(n,d=2)=>n==null||!isFinite(n)?'—':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const px=n=>n==null?'—':(n>=1?usd(n,2):n>=0.01?usd(n,4):'$'+Number(n).toPrecision(3));
 const pct=n=>n==null?'—':`<span class="${n>=0?'pos':'neg'}">${n>=0?'+':''}${Number(n).toFixed(1)}%</span>`;
-const DEMO='GRHfmht4ieMfZhNkcss4V3AChEqW6jKPFvPCNnwZCviz';
+const DEMO='Ge6suPAh9DdgmYFDBEM5667ir3qqHrJXBk7QyXNstuRF'; // active public wallet, example only
+let pools=[],sortKey='tailScore',sortDir=-1,lastMarket=null;
+function lineChart(points,w=900,h=160,color='#a3e635',label=''){
+  if(!points||points.length<2)return'';
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=(y1-y0)*0.12||1;
+  const X=v=>40+(v-x0)/((x1-x0)||1)*(w-60),Y=v=>h-24-(v-(y0-pad))/(((y1+pad)-(y0-pad))||1)*(h-44);
+  const d=points.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  const area=d+` L${X(x1).toFixed(1)} ${h-24} L${X(x0).toFixed(1)} ${h-24} Z`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">
+  <path d="${area}" fill="${color}" opacity="0.12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/>
+  <text x="40" y="16" fill="#93a89b" font-size="12">${esc(label)}</text>
+  <text x="${w-20}" y="16" fill="#93a89b" font-size="12" text-anchor="end">${esc(points[points.length-1].t||'')}</text></svg>`;
+}
+function scatter(ps){
+  const pts=ps.filter(p=>p.mcapUsd>0&&p.reserveUsd>0);
+  if(pts.length<3)return'';
+  const w=900,h=300,L=64,R=20,T=18,B=42;
+  const lx=pts.map(p=>Math.log10(p.mcapUsd)),ly=pts.map(p=>Math.log10(p.reserveUsd));
+  const x0=Math.floor(Math.min(...lx)),x1=Math.ceil(Math.max(...lx)),y0=Math.floor(Math.min(...ly)),y1=Math.ceil(Math.max(...ly));
+  const X=v=>L+(v-x0)/((x1-x0)||1)*(w-L-R),Y=v=>h-B-(v-y0)/((y1-y0)||1)*(h-T-B);
+  let grid='';
+  for(let e=x0;e<=x1;e++)grid+=`<line x1="${X(e)}" y1="${T}" x2="${X(e)}" y2="${h-B}" stroke="#223128"/><text x="${X(e)}" y="${h-B+18}" fill="#93a89b" font-size="11" text-anchor="middle">$${e>=6?(10**(e-6))+'M':(10**(e-3))+'k'}</text>`;
+  for(let e=y0;e<=y1;e++)grid+=`<line x1="${L}" y1="${Y(e)}" x2="${w-R}" y2="${Y(e)}" stroke="#223128"/><text x="${L-6}" y="${Y(e)+4}" fill="#93a89b" font-size="11" text-anchor="end">$${e>=6?(10**(e-6))+'M':(10**(e-3))+'k'}</text>`;
+  const dots=pts.map(p=>{
+    const r=5+Math.min(11,Math.sqrt(p.volume24h||0)/600);
+    const c=p.scores.risk>=60?'#f87171':p.scores.risk>=40?'#fbbf24':'#4ade80';
+    return `<circle cx="${X(Math.log10(p.mcapUsd))}" cy="${Y(Math.log10(p.reserveUsd))}" r="${r.toFixed(1)}" fill="${c}" opacity="0.75"><title>${esc(p.name)} — mcap ${usd(p.mcapUsd,0)}, reserve ${usd(p.reserveUsd,0)}, tail ${p.tailScore}, risk ${p.scores.risk}</title></circle>`;
+  }).join('');
+  const top=[...pts].sort((a,b)=>b.tailScore-a.tailScore).slice(0,3).map(p=>
+    `<text x="${X(Math.log10(p.mcapUsd))+10}" y="${Y(Math.log10(p.reserveUsd))-8}" fill="#d9e6dc" font-size="12" font-weight="700">${esc((p.name||'').split('/')[0].trim())}</text>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Market cap versus pool reserve, log scale">${grid}${dots}${top}
+  <text x="${w/2}" y="${h-4}" fill="#93a89b" font-size="12" text-anchor="middle">Market cap (log) →</text>
+  <text x="14" y="${h/2}" fill="#93a89b" font-size="12" text-anchor="middle" transform="rotate(-90 14 ${h/2})">Pool reserve (log)</text></svg>
+  <p class="note">Each bubble is a trending pool (size = 24h volume, color = risk). Bottom-right is the danger zone: big market cap, thin reserve — payouts there look rich and exit poor.</p>`;
+}
+function renderBoard(){
+  const q=$('board-search').value.trim().toLowerCase();
+  const minR=Number($('board-minreserve').value);
+  let rows=pools.filter(p=>(!q||(p.name||'').toLowerCase().includes(q))&&(p.reserveUsd||0)>=minR);
+  rows.sort((a,b)=>{
+    const av=sortKey==='risk'?a.scores.risk:a[sortKey],bv=sortKey==='risk'?b.scores.risk:b[sortKey];
+    if(typeof av==='string')return sortDir*av.localeCompare(bv||'');
+    return sortDir*((av??-Infinity)-(bv??-Infinity));
+  });
+  $('pools').innerHTML=rows.map(p=>`<tr class="clickable" data-pool="${esc(p.pool)}" data-mint="${esc(p.baseMint||'')}">
+    <td><b>${esc(p.name||'—')}</b><br><span class="pill">${esc(p.dex||'dex')}</span> <span class="pill">${p.ageHours==null?'':p.ageHours<48?Math.round(p.ageHours)+'h old':Math.round(p.ageHours/24)+'d old'}</span>${p.flags.length?` <span class="pill warnp" title="${esc(p.flags.join('; '))}">⚠ ${p.flags.length}</span>`:''}</td>
+    <td>${px(p.priceUsd)}</td><td>${pct(p.change24h)}</td>
+    <td class="hide">${usd(p.reserveUsd,0)}</td><td class="hide">${usd(p.mcapUsd,0)}</td>
+    <td class="hide">${p.turnover==null?'—':p.turnover.toFixed(1)+'x'}</td>
+    <td><b>${p.tailScore}</b>/100</td>
+    <td><span class="${p.scores.risk>=60?'neg':p.scores.risk>=40?'warn':'pos'}"><b>${p.scores.risk}</b></span>/100</td></tr>`).join('')
+    ||'<tr><td colspan="8" class="note">No pools match that filter.</td></tr>';
+  document.querySelectorAll('#pools tr[data-pool]').forEach(tr=>tr.onclick=()=>poolDetail(tr.dataset.pool,tr.dataset.mint));
+}
+async function poolDetail(pool,mint){
+  const box=$('pool-detail');
+  box.innerHTML='<div class="verdict">Loading 24h OHLCV from GeckoTerminal…</div>';
+  try{
+    const j=await(await fetch('/api/pool?address='+encodeURIComponent(pool))).json();
+    if(j.error)throw new Error(j.error);
+    const p=j.pool,s=p.scores;
+    const bar=(label,v,risk)=>`<div class="s"><span class="note">${label}</span><br><b>${v}</b>/100<div class="bar ${risk?'risk':''}"><i style="width:${v}%"></i></div></div>`;
+    box.innerHTML=`<div class="verdict"><b>${esc(p.name)}</b> · ${esc(p.dex||'')} · reserve ${usd(p.reserveUsd,0)} · mcap ${usd(p.mcapUsd,0)}
+      ${p.mcapReserve?`(${p.mcapReserve}x reserve)`:''} · 24h volume ${usd(p.volume24h,0)} · ${p.uniqueTraders24h??'—'} unique traders
+      · buy pressure ${p.buyPressure==null?'—':Math.round(p.buyPressure*100)+'%'}
+      ${lineChart(j.candles.map(c=>({x:c.t,y:c.close,t:px(c.close)})),900,180,'#4ade80','Price, last 24h (hourly OHLCV, GeckoTerminal)')}
+      <p class="note">Hourly volatility ${j.volatilityHourlyPct??'—'}% · max drawdown in window ${j.maxDrawdown24hPct??'—'}% · 24h range ${j.range24hPct??'—'}%</p>
+      <div class="scoregrid">${bar('Tail score',p.tailScore)}${bar('Liquidity',s.liquidity)}${bar('Activity',s.activity)}${bar('Small-cap',s.smallCap)}${bar('Risk',s.risk,true)}</div>
+      ${p.flags.length?`<p>${p.flags.map(f=>`<span class="pill warnp">⚠ ${esc(f)}</span>`).join(' ')}</p>`:''}
+      <div class="row"><button class="small" id="pd-value">Value a payout in this token ↓</button>
+      <a target="_blank" rel="noopener" href="${esc(p.geckoterminal)}">Open on GeckoTerminal ↗</a></div></div>`;
+    $('pd-value').onclick=()=>{if(mint){$('mint').value=mint;valuePayout();$('payout-card').scrollIntoView({behavior:'smooth'})}};
+  }catch(e){box.innerHTML=`<div class="verdict err">Pool detail failed: ${esc(e.message)}</div>`}
+}
 async function market(){
   try{
-    const j=await (await fetch('/api/market')).json();
+    const j=await(await fetch('/api/market')).json();
     if(j.error)throw new Error(j.error);
-    $('solpx').textContent=usd(j.sol.usd);$('solchg').innerHTML=pct(j.sol.change24h);$('usdcpx').textContent=usd(j.usdc.usd,4);
-    $('mkt-note').textContent='Live at '+new Date(j.fetchedAt).toLocaleTimeString()+' · '+j.sources.join(' · ');
-    $('pools').innerHTML=j.pools.map(p=>`<tr>
-      <td><a href="#" data-mint="${p.baseMint||''}" data-name="${(p.name||'').replace(/"/g,'')}">${p.name||'—'}</a><br><span class="pill">${p.createdAt?new Date(p.createdAt).toLocaleDateString():''}</span></td>
-      <td>${px(p.priceUsd)}</td><td>${pct(p.change24h)}</td><td>${usd(p.reserveUsd,0)}</td>
-      <td>${usd(p.mcapUsd,0)}</td><td><b>${p.tailScore??'—'}</b>/100</td></tr>`).join('');
-    document.querySelectorAll('[data-mint]').forEach(a=>a.onclick=e=>{e.preventDefault();
-      if(a.dataset.mint){$('mint').value=a.dataset.mint;valuePayout();window.scrollTo({top:$('mint').offsetTop-120,behavior:'smooth'})}});
-  }catch(e){$('mkt-note').className='note err';$('mkt-note').textContent='Market load failed: '+e.message}
+    lastMarket=j;pools=j.pools||[];
+    if(j.stale){const b=$('stale-banner');b.style.display='block';
+      b.textContent='⚠ Live data is rate-limited right now — showing the last good snapshot'+(j.snapshotAt?' from '+new Date(j.snapshotAt).toLocaleString():'')+'. Numbers are real but may be minutes old; nothing here is fabricated.';}
+    $('solpx').textContent=usd(j.sol.usd);$('solchg').innerHTML=pct(j.sol.change24h);
+    $('soldom').textContent=j.global.solDominancePct==null?'—':j.global.solDominancePct+'%';
+    $('globalmcap').textContent=j.global.totalMcapUsd?usd(j.global.totalMcapUsd/1e12,2)+'T':'—';
+    $('medreserve').textContent=usd(j.stats.medianReserveUsd,0);
+    $('thinshare').textContent=j.stats.thinPoolsPct==null?'—':j.stats.thinPoolsPct+'%';
+    $('mkt-note').textContent='Live at '+new Date(j.fetchedAt).toLocaleTimeString()+' · '+(j.sources||[]).map(s=>(s.ok?'✓ ':'✗ ')+s.name).join(' · ');
+    $('insights').innerHTML=(j.insights||[]).map(t=>`<p class="insight">${esc(t)}</p>`).join('');
+    $('solchart').innerHTML=lineChart((j.sol.chart7d||[]).map(p=>({x:p.t,y:p.usd,t:usd(p.usd)})),900,150,'#a3e635','SOL price, 7 days (CoinGecko)');
+    $('trending-coins').innerHTML=j.trendingCoins?.length?'Trending on CoinGecko: '+j.trendingCoins.map(c=>`<b>${esc(c.symbol)}</b> ${esc(c.name)} ${c.change24h==null?'':pct(c.change24h)}`).join(' · '):'';
+    $('scatter').innerHTML=scatter(pools);
+    renderBoard();
+  }catch(e){$('mkt-note').className='note err';$('mkt-note').textContent='Market load failed: '+e.message+' — payout and wallet tools below may still work.'}
+}
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);btn.textContent='Copied ✓';}
+  catch{btn.textContent='Copy failed — select manually';}
+  setTimeout(()=>btn.textContent=btn.dataset.label,2000);
 }
 async function valuePayout(){
   const mint=$('mint').value.trim(),amt=$('amt').value,box=$('verdict');
   if(!mint){box.innerHTML='<div class="verdict">Paste a token mint first — or click a pool above.</div>';return}
-  $('value').disabled=true;box.innerHTML='<div class="verdict">Pricing with CoinGecko / GeckoTerminal…</div>';
+  $('value').disabled=true;box.innerHTML='<div class="verdict">Grading with CoinGecko / GeckoTerminal…</div>';
   try{
-    const j=await (await fetch(`/api/value?mint=${encodeURIComponent(mint)}&amount=${encodeURIComponent(amt)}`)).json();
+    const j=await(await fetch(`/api/value?mint=${encodeURIComponent(mint)}&amount=${encodeURIComponent(amt)}`)).json();
     if(j.error)throw new Error(j.error);
-    box.innerHTML=j.priced
-      ?`<div class="verdict"><b>${Number(j.amount).toLocaleString()} ${j.symbol}</b> (${j.name}) ≈ <b>${usd(j.valueUsd)}</b>
-        at ${px(j.priceUsd)} · tier <span class="pill">${j.tier}</span> · market cap ${usd(j.mcapUsd,0)}
-        · pool reserve ${usd(j.reserveUsd,0)}${j.poolSharePct!=null?` · payout = <b>${j.poolSharePct.toFixed(2)}%</b> of reserve`:''}
-        <br>${j.verdict}</div>`
-      :`<div class="verdict"><span class="warn">Unpriced.</span> ${j.verdict}</div>`;
-  }catch(e){box.innerHTML=`<div class="verdict err">Could not price that mint: ${e.message}</div>`}
+    history.replaceState(null,'','?mint='+encodeURIComponent(mint)+'&amount='+encodeURIComponent(amt));
+    if(!j.priced){
+      box.innerHTML=`<div class="verdict"><span class="grade F">F</span><b>Unpriced.</b> ${esc(j.verdict)}
+      ${j.gtScore!=null?`<br>GeckoTerminal GT score: ${j.gtScore}`:''}</div>`;
+    }else{
+      const curve=[];
+      for(let f=0.05;f<=1.001;f+=0.05){
+        const part=j.spotUsd*f,half=(j.reserveUsd||0)/2;
+        const hair=half? (1-(half/(half+part)))*100:0;
+        curve.push({x:Math.round(f*100),y:Math.round(hair*100)/100,t:hair.toFixed(1)+'% cost'});
+      }
+      box.innerHTML=`<div class="verdict"><span class="grade ${esc(j.grade)}">${esc(j.grade)}</span>
+      <b>${Number(j.amount).toLocaleString()} ${esc(j.symbol)}</b> (${esc(j.name)}) · <span class="pill">${esc(j.tier)}</span>
+      ${j.gtScore!=null?`<span class="pill">GT score ${j.gtScore}</span>`:''}<br>
+      Spot value <b>${usd(j.spotUsd)}</b> at ${px(j.priceUsd)} → estimated realizable <b>${usd(j.realizableUsd)}</b>
+      (${j.haircutPct}% exit cost). ${esc(j.gradeLabel)}.<br>
+      <span class="note">Deepest pool reserve ${usd(j.reserveUsd,0)} · all listed pools ${usd(j.totalReserveUsd,0)} · market cap ${usd(j.mcapUsd,0)}
+      · 24h volume ${usd(j.volume24h,0)}${j.volumeDays!=null?` · payout = ${j.volumeDays<0.01?'<0.01':j.volumeDays}x a day of volume`:''}
+      ${j.poolSharePct!=null?` · payout = ${j.poolSharePct}% of deepest reserve`:''}</span>
+      ${j.reserveUsd?lineChart(curve,900,170,'#fbbf24','Exit cost % if you sell 5%…100% of this payout at once (model)') :''}
+      <h3>How much could you accept and still exit cleanly?</h3>
+      <table><thead><tr><th>Max exit cost</th><th>Max spot value</th><th>Max amount of ${esc(j.symbol)}</th></tr></thead>
+      <tbody>${j.ladder.map(l=>`<tr><td>≤ ${l.maxHaircutPct}%</td><td>${usd(l.maxSpotUsd)}</td><td>${l.maxAmount==null?'—':Number(l.maxAmount).toLocaleString()}</td></tr>`).join('')}</tbody></table>
+      <h3>Sell scenarios (single sale, model)</h3>
+      <table><thead><tr><th>Sell</th><th>Spot</th><th>Realizable</th><th>Exit cost</th></tr></thead>
+      <tbody>${j.scenarios.map(s=>`<tr><td>${s.sellPct}%</td><td>${usd(s.spotUsd)}</td><td><b>${usd(s.realizableUsd)}</b></td><td>${s.haircutPct}%</td></tr>`).join('')}</tbody></table>
+      ${j.pools?.length?`<p class="note">Pools: ${j.pools.map(p=>`${esc(p.name)} (${esc(p.dex||'')}, reserve ${usd(p.reserveUsd,0)}, risk ${p.scores.risk})`).join(' · ')}</p>`:''}
+      <p class="note">${esc(j.model)}</p>
+      <div class="row"><button class="ghost small" id="copy-report" data-label="Copy shareable report">Copy shareable report</button>
+      <button class="ghost small" id="copy-link" data-label="Copy link to this grade">Copy link to this grade</button></div></div>`;
+      $('copy-report').onclick=e=>fetch(`/api/report?mint=${encodeURIComponent(mint)}&amount=${encodeURIComponent(amt)}`)
+        .then(r=>r.text()).then(t=>copyText(t+'\n'+location.href,e.target));
+      $('copy-link').onclick=e=>copyText(location.href,e.target);
+    }
+  }catch(e){box.innerHTML=`<div class="verdict err">Could not grade that mint: ${esc(e.message)}</div>`}
   $('value').disabled=false;
+}
+function donut(tiers){
+  const entries=Object.entries(tiers||{}).filter(([,v])=>v>0);
+  const total=entries.reduce((n,[,v])=>n+v,0);
+  if(!total)return'';
+  const colors={'major':'#4ade80','large-cap':'#a3e635','mid-cap':'#fbbf24','long-tail':'#f87171','unpriced long-tail':'#6b7280'};
+  let a=-Math.PI/2;const R=70,r=42,cx=90,cy=90;
+  const paths=entries.map(([k,v])=>{
+    const frac=v/total,a2=a+frac*Math.PI*2,large=frac>0.5?1:0;
+    const p=(rad,ang)=>`${(cx+rad*Math.cos(ang)).toFixed(1)} ${(cy+rad*Math.sin(ang)).toFixed(1)}`;
+    const d=frac>=0.999?`M ${cx-R} ${cy} a ${R} ${R} 0 1 0 ${2*R} 0 a ${R} ${R} 0 1 0 ${-2*R} 0 M ${cx-r} ${cy} a ${r} ${r} 0 1 1 ${2*r} 0 a ${r} ${r} 0 1 1 ${-2*r} 0`
+      :`M ${p(R,a)} A ${R} ${R} 0 ${large} 1 ${p(R,a2)} L ${p(r,a2)} A ${r} ${r} 0 ${large} 0 ${p(r,a)} Z`;
+    a=a2;
+    return `<path d="${d}" fill="${colors[k]||'#93a89b'}" opacity="0.9"><title>${esc(k)}: ${usd(v)} (${Math.round(frac*100)}%)</title></path>`;
+  }).join('');
+  const legend=entries.map(([k,v])=>`<span class="pill" style="color:${colors[k]||'#93a89b'}">● ${esc(k)} ${Math.round(v/total*100)}%</span>`).join(' ');
+  return `<div class="row" style="align-items:center"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="Wallet value by tier">${paths}</svg><div>${legend}<p class="note">Value by tier. Red = long-tail: where spot value and realizable value part ways.</p></div></div>`;
 }
 async function check(address){
   const msg=$('msg');msg.className='note';
   if(!address){msg.textContent='Paste a wallet address first.';return}
-  $('go').disabled=true;msg.textContent='Pricing every holding with CoinGecko / GeckoTerminal…';
+  $('go').disabled=true;msg.textContent='X-raying every holding with CoinGecko / GeckoTerminal…';
   try{
-    const j=await (await fetch('/api/wallet?address='+encodeURIComponent(address))).json();
+    const j=await(await fetch('/api/wallet?address='+encodeURIComponent(address))).json();
     if(j.error)throw new Error(j.error);
-    $('total').textContent=usd(j.totalUsd);$('lt').textContent=usd(j.longTailUsd);
-    $('ltshare').textContent=j.longTailSharePct.toFixed(1)+'%';$('unpriced').textContent=j.unpricedCount;
-    const rows=[`<tr><td><b>SOL</b> Solana</td><td>${j.sol.toFixed(4)}</td><td>${usd(j.solPriceUsd)}</td><td><span class="pill">major</span></td><td><b>${usd(j.solUsd)}</b></td></tr>`]
-      .concat(j.holdings.map(h=>`<tr><td><b>${h.symbol}</b> ${h.name}</td><td>${Number(h.amount).toLocaleString('en-US',{maximumFractionDigits:4})}</td>
-        <td>${px(h.priceUsd)}</td><td><span class="pill">${h.tier}</span></td><td>${h.valueUsd==null?'<span class="warn">unpriced</span>':'<b>'+usd(h.valueUsd)+'</b>'}</td></tr>`));
-    $('holdings').innerHTML=rows.join('')||'<tr><td colspan="5" class="note">No holdings.</td></tr>';
-    msg.innerHTML=`Live at ${new Date(j.fetchedAt).toLocaleTimeString()} · slot ${j.slot.toLocaleString()} · <a target="_blank" rel="noopener" href="${j.explorer}">view on Solscan</a> · read-only.`;
+    $('total').textContent=usd(j.totalUsd);$('realizable').textContent=usd(j.realizableUsd);
+    $('exitcost').textContent=j.exitCostPct+'%';$('ltshare').textContent=j.longTailSharePct+'%';
+    $('unpriced').textContent=j.unpricedCount;
+    $('conc').textContent=j.concentration.hhi;
+    $('conc-label').textContent='Concentration HHI · '+j.concentration.label;
+    $('wallet-extra').innerHTML=donut(j.tiers)
+      +(j.flags.length?`<p>${j.flags.map(f=>`<span class="pill warnp">⚠ ${esc(f)}</span>`).join(' ')}</p>`:'')
+      +`<div class="row"><button class="ghost small" id="copy-wallet" data-label="Copy shareable wallet report">Copy shareable wallet report</button></div>`;
+    $('copy-wallet').onclick=e=>fetch('/api/report?address='+encodeURIComponent(address))
+      .then(r=>r.text()).then(t=>copyText(t+'\n'+location.origin+'/?wallet='+encodeURIComponent(address),e.target));
+    const rows=[`<tr><td><b>SOL</b> Solana</td><td>${j.sol.toFixed(4)}</td><td class="hide">${usd(j.solPriceUsd)}</td><td><span class="pill good">major</span></td><td><b>${usd(j.solUsd)}</b></td><td><b>${usd(j.solUsd)}</b></td></tr>`]
+      .concat(j.holdings.slice(0,25).map(h=>`<tr><td><b>${esc(h.symbol)}</b> ${esc(h.name)}</td><td>${Number(h.amount).toLocaleString('en-US',{maximumFractionDigits:4})}</td>
+        <td class="hide">${px(h.priceUsd)}</td><td><span class="pill ${h.tier.includes('long-tail')?'warnp':''}">${esc(h.tier)}</span></td>
+        <td>${h.valueUsd==null?'<span class="warn">unpriced</span>':'<b>'+usd(h.valueUsd)+'</b>'}</td>
+        <td>${h.realizableUsd==null?'—':usd(h.realizableUsd)+(h.haircutPct>1?` <span class="warn">(-${h.haircutPct}%)</span>`:'')}</td></tr>`));
+    $('holdings').innerHTML=rows.join('');
+    msg.innerHTML=`Live at ${new Date(j.fetchedAt).toLocaleTimeString()} · slot ${j.slot.toLocaleString()} · ${j.recentTxCount} recent txs · <a target="_blank" rel="noopener" href="${esc(j.explorer)}">view on Solscan</a> · read-only.`;
     history.replaceState(null,'','?wallet='+encodeURIComponent(address));
   }catch(e){msg.className='note err';msg.textContent='Could not load that address: '+e.message}
   $('go').disabled=false;
@@ -130,8 +321,25 @@ async function check(address){
 $('value').onclick=valuePayout;
 $('go').onclick=()=>check($('addr').value.trim());
 $('addr').addEventListener('keydown',e=>{if(e.key==='Enter')check($('addr').value.trim())});
+$('mint').addEventListener('keydown',e=>{if(e.key==='Enter')valuePayout()});
 $('demo').onclick=()=>{$('addr').value=DEMO;check(DEMO)};
+$('board-search').addEventListener('input',renderBoard);
+$('board-minreserve').addEventListener('change',renderBoard);
+document.querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{
+  if(sortKey===th.dataset.sort)sortDir*=-1;else{sortKey=th.dataset.sort;sortDir=sortKey==='name'?1:-1}
+  renderBoard();
+});
+$('board-csv').onclick=()=>{
+  const head='pool,dex,price_usd,change_24h_pct,reserve_usd,mcap_usd,volume_24h_usd,turnover,tail_score,risk_score,flags\n';
+  const body=pools.map(p=>[p.name,p.dex,p.priceUsd,p.change24h,p.reserveUsd,p.mcapUsd,p.volume24h,p.turnover,p.tailScore,p.scores.risk,'"'+p.flags.join('; ')+'"']
+    .map(v=>v==null?'':String(v).includes(',')?'"'+v+'"':v).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'}));
+  a.download='longtail-board.csv';a.click();URL.revokeObjectURL(a.href);
+};
 market();
-const q=new URLSearchParams(location.search).get('wallet');
-if(q){$('addr').value=q;check(q)}
-</script></body></html>
+const q=new URLSearchParams(location.search);
+if(q.get('wallet')){$('addr').value=q.get('wallet');check(q.get('wallet'))}
+if(q.get('mint')){$('mint').value=q.get('mint');if(q.get('amount'))$('amt').value=q.get('amount');valuePayout()}
+</script>
+</body></html>
