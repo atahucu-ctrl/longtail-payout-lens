@@ -2,7 +2,7 @@
 
 **CoinGecko × Superteam "Long Tail" hackathon — Analytics, Data & Media track.**
 
-**Live demo:** https://synthesis-sorry-owns-agents.trycloudflare.com
+**Live demo:** https://atahucu-ctrl.github.io/longtail-payout-lens/ (static snapshot demo on GitHub Pages; run locally for live data)
 (Cloudflare quick tunnel to our VPS; if the URL rotates, the current one is in
 `/root/longtail-coingecko/tunnel.log` on the VPS. A watchdog keeps it up.)
 
